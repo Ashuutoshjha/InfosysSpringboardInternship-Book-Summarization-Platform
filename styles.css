@@ -1,0 +1,170 @@
+/* ===============================
+   GLOBAL BACKGROUND
+================================ */
+html, body, [class*="css"] {
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: #e5e7eb;
+    font-family: "Segoe UI", sans-serif;
+}
+
+/* ===============================
+   REMOVE INPUT OUTLINE / BRACKETS
+================================ */
+input, textarea {
+    outline: none !important;
+    box-shadow: none !important;
+    caret-color: #38bdf8;   /* clean blue cursor */
+}
+
+/* ===============================
+   MAIN CARD (Login / Register)
+================================ */
+.card {
+    background: rgba(255, 255, 255, 0.08);
+    backdrop-filter: blur(14px);
+    border-radius: 20px;
+    padding: 2.5rem;
+    max-width: 420px;
+    margin: auto;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.35);
+}
+
+/* ===============================
+   DASHBOARD CONTAINER
+================================ */
+.dashboard {
+    background: rgba(255, 255, 255, 0.06);
+    backdrop-filter: blur(16px);
+    border-radius: 22px;
+    padding: 2.5rem;
+    box-shadow: 0 30px 60px rgba(0,0,0,0.35);
+}
+
+/* ===============================
+   HEADINGS
+================================ */
+h1 {
+    color: #f8fafc;
+    letter-spacing: 0.5px;
+}
+
+h2, h3, h4 {
+    color: #e0f2fe;
+}
+
+/* ===============================
+   INPUT FIELDS
+================================ */
+input, textarea, select {
+    background: rgba(15, 23, 42, 0.9) !important;
+    color: #f8fafc !important;
+    border-radius: 14px !important;
+    border: 1px solid rgba(148, 163, 184, 0.25) !important;
+    padding: 0.6rem 0.8rem;
+}
+
+/* ===============================
+   BUTTONS
+================================ */
+.stButton button {
+    width: 100%;
+    border-radius: 16px;
+    padding: 0.65rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #38bdf8, #6366f1);
+    color: #020617;
+    border: none;
+    transition: all 0.25s ease;
+}
+
+.stButton button:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 25px rgba(56,189,248,0.45);
+}
+
+/* ===============================
+   RADIO / CHECKBOX FIX
+================================ */
+label {
+    color: #e5e7eb !important;
+}
+
+/* ===============================
+   EXPANDERS
+================================ */
+details {
+    background: rgba(255,255,255,0.04);
+    border-radius: 16px;
+    padding: 0.6rem 1rem;
+    margin-bottom: 0.8rem;
+}
+
+/* ===============================
+   DIVIDER
+================================ */
+hr {
+    border: none;
+    height: 1px;
+    background: linear-gradient(to right, transparent, #94a3b8, transparent);
+    margin: 1.8rem 0;
+}
+/* ===============================
+   STREAMLIT BUTTON HOVER EFFECT
+   =============================== */
+
+div.stButton > button {
+    background: linear-gradient(135deg, #4f46e5, #6366f1);
+    color: white;
+    border-radius: 30px;
+    padding: 0.6rem 1.4rem;
+    font-weight: 600;
+    border: none;
+    transition: all 0.3s ease-in-out !important;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
+
+/* 🔥 Hover Effect */
+div.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 0 18px rgba(99, 102, 241, 0.9),
+                0 0 35px rgba(99, 102, 241, 0.6);
+    cursor: pointer;
+}
+
+/* 🔘 Disabled button (nice UX) */
+div.stButton > button:disabled {
+    background: #475569 !important;
+    color: #cbd5f5 !important;
+    box-shadow: none !important;
+    cursor: not-allowed !important;
+}
+/* Normal buttons */
+.stButton > button {
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: white;
+    font-weight: 600;
+    padding: 0.6rem 1.4rem;
+    transition: all 0.3s ease;
+    box-shadow: 0 0 0 rgba(0,0,0,0);
+}
+
+.stButton > button:hover {
+    box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
+    transform: translateY(-2px);
+}
+
+/* 🔥 FORM SUBMIT BUTTON (LOGIN, REGISTER) */
+div[data-testid="stFormSubmitButton"] > button {
+    border-radius: 12px;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: white;
+    font-weight: 600;
+    padding: 0.6rem 1.4rem;
+    transition: all 0.3s ease;
+}
+
+div[data-testid="stFormSubmitButton"] > button:hover {
+    box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
+    transform: translateY(-2px);
+}
