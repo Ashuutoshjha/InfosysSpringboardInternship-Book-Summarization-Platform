@@ -95,3 +95,31 @@ def get_user_role(username):
     if result:
         return result[0]
     return "user"
+from db import get_connection
+
+def change_password(username, old_password, new_password):
+    conn = get_connection()
+    cur = conn.cursor()
+
+    # Verify old password
+    cur.execute(
+        "SELECT password FROM users WHERE username = %s",
+        (username,)
+    )
+    result = cur.fetchone()
+
+    if not result or result[0] != old_password:
+        cur.close()
+        conn.close()
+        return False, "Old password is incorrect"
+
+    # Update password
+    cur.execute(
+        "UPDATE users SET password = %s WHERE username = %s",
+        (new_password, username)
+    )
+    conn.commit()
+
+    cur.close()
+    conn.close()
+    return True, "Password changed successfully"

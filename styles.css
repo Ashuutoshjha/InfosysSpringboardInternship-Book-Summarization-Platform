@@ -1,170 +1,604 @@
-/* ===============================
-   GLOBAL BACKGROUND
-================================ */
-html, body, [class*="css"] {
-    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-    color: #e5e7eb;
-    font-family: "Segoe UI", sans-serif;
+/* ======================================================
+   GLOBAL APP RESET & BASE
+====================================================== */
+/* Light glassmorphism background */
+/* Light glassmorphism background */
+/* FORCE LIGHT MODE BACKGROUND */
+.stApp {
+    background: linear-gradient(
+        135deg,
+        #eef2ff,
+        #fdfcfb
+    ) !important;
+    color: #1f2937;
 }
 
-/* ===============================
-   REMOVE INPUT OUTLINE / BRACKETS
-================================ */
+
+
+* {
+    box-sizing: border-box;
+}
+
+label {
+    color: #0f172a !important;
+}
+/* ======================================================
+   DEFAULT STREAMLIT BUTTON BASE (BLUE)
+====================================================== */
+/* DEFAULT BLUE BUTTONS (EXCEPT LOGOUT) */
+div[data-testid="stButton"] button:not(.logout-btn) {
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff !important;
+    border-radius: 18px;
+    font-weight: 600;
+    border: none;
+    box-shadow: 0 6px 18px rgba(37, 99, 235, 0.35);
+}
+
+
+/* Hover */
+.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 28px rgba(37, 99, 235, 0.45);
+}
+
+/* Disabled */
+.stButton > button:disabled {
+    background: #94a3b8 !important;
+    box-shadow: none;
+    cursor: not-allowed;
+} 
+
+
+/* ======================================================
+   TYPOGRAPHY
+====================================================== */
+h1 {
+    font-size: 2.6rem;
+    font-weight: 700;
+    text-align: center;
+    color: #0f172a;
+}
+
+h2 {
+    font-size: 2rem;
+    font-weight: 600;
+    color: #0f172a;
+}
+
+h3, h4 {
+    font-weight: 600;
+    color: #0f172a;
+}
+
+/* ======================================================
+   INPUTS
+====================================================== */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox select {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    width: 100% !important;
+    border-radius: 10px !important;
+    border: 1px solid #cbd5e1 !important;
+    padding: 0.65rem 0.85rem;
+}
+
+input::placeholder,
+textarea::placeholder {
+    color: #64748b !important;
+}
+
 input, textarea {
     outline: none !important;
     box-shadow: none !important;
-    caret-color: #38bdf8;   /* clean blue cursor */
+    caret-color: #2563eb;
+}
+/* ======================================================
+   TEXT PREVIEW FIX (DISABLED TEXTAREA)
+====================================================== */
+textarea:disabled,
+textarea[disabled] {
+    color: #020617 !important;        /* black text */
+    -webkit-text-fill-color: #020617 !important;
+    opacity: 1 !important;            /* prevent faded look */
+    background: #ffffff !important;
 }
 
-/* ===============================
-   MAIN CARD (Login / Register)
-================================ */
-.card {
-    background: rgba(255, 255, 255, 0.08);
-    backdrop-filter: blur(14px);
-    border-radius: 20px;
-    padding: 2.5rem;
-    max-width: 420px;
-    margin: auto;
-    box-shadow: 0 25px 50px rgba(0,0,0,0.35);
-}
 
-/* ===============================
-   DASHBOARD CONTAINER
-================================ */
-.dashboard {
-    background: rgba(255, 255, 255, 0.06);
-    backdrop-filter: blur(16px);
-    border-radius: 22px;
-    padding: 2.5rem;
-    box-shadow: 0 30px 60px rgba(0,0,0,0.35);
-}
-
-/* ===============================
-   HEADINGS
-================================ */
-h1 {
-    color: #f8fafc;
-    letter-spacing: 0.5px;
-}
-
-h2, h3, h4 {
-    color: #e0f2fe;
-}
-
-/* ===============================
-   INPUT FIELDS
-================================ */
-input, textarea, select {
-    background: rgba(15, 23, 42, 0.9) !important;
-    color: #f8fafc !important;
-    border-radius: 14px !important;
-    border: 1px solid rgba(148, 163, 184, 0.25) !important;
-    padding: 0.6rem 0.8rem;
-}
-
-/* ===============================
-   BUTTONS
-================================ */
-.stButton button {
-    width: 100%;
-    border-radius: 16px;
-    padding: 0.65rem;
-    font-weight: 600;
-    background: linear-gradient(135deg, #38bdf8, #6366f1);
-    color: #020617;
-    border: none;
-    transition: all 0.25s ease;
-}
-
-.stButton button:hover {
-    transform: translateY(-3px);
-    box-shadow: 0 12px 25px rgba(56,189,248,0.45);
-}
-
-/* ===============================
-   RADIO / CHECKBOX FIX
-================================ */
-label {
-    color: #e5e7eb !important;
-}
-
-/* ===============================
-   EXPANDERS
-================================ */
-details {
-    background: rgba(255,255,255,0.04);
-    border-radius: 16px;
-    padding: 0.6rem 1rem;
-    margin-bottom: 0.8rem;
-}
-
-/* ===============================
-   DIVIDER
-================================ */
-hr {
-    border: none;
-    height: 1px;
-    background: linear-gradient(to right, transparent, #94a3b8, transparent);
-    margin: 1.8rem 0;
-}
-/* ===============================
-   STREAMLIT BUTTON HOVER EFFECT
-   =============================== */
-
-div.stButton > button {
-    background: linear-gradient(135deg, #4f46e5, #6366f1);
-    color: white;
-    border-radius: 30px;
-    padding: 0.6rem 1.4rem;
-    font-weight: 600;
-    border: none;
-    transition: all 0.3s ease-in-out !important;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
-}
-
-/* 🔥 Hover Effect */
-div.stButton > button:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 0 18px rgba(99, 102, 241, 0.9),
-                0 0 35px rgba(99, 102, 241, 0.6);
-    cursor: pointer;
-}
-
-/* 🔘 Disabled button (nice UX) */
-div.stButton > button:disabled {
-    background: #475569 !important;
-    color: #cbd5f5 !important;
-    box-shadow: none !important;
-    cursor: not-allowed !important;
-}
-/* Normal buttons */
-.stButton > button {
-    border-radius: 12px;
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
-    color: white;
-    font-weight: 600;
-    padding: 0.6rem 1.4rem;
-    transition: all 0.3s ease;
-    box-shadow: 0 0 0 rgba(0,0,0,0);
-}
-
-.stButton > button:hover {
-    box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
-    transform: translateY(-2px);
-}
-
-/* 🔥 FORM SUBMIT BUTTON (LOGIN, REGISTER) */
+/* ======================================================
+   FORM BUTTONS (LOGIN / REGISTER / SUBMIT)
+====================================================== */
 div[data-testid="stFormSubmitButton"] > button {
-    border-radius: 12px;
-    background: linear-gradient(135deg, #2563eb, #4f46e5);
-    color: white;
+    width: 100%;
+    border-radius: 18px;
+    padding: 0.75rem 1.6rem;
     font-weight: 600;
-    padding: 0.6rem 1.4rem;
+    font-size: 0.95rem;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: #ffffff !important;
+    border: none !important;
     transition: all 0.3s ease;
+    box-shadow: 0 8px 22px rgba(37, 99, 235, 0.35);
 }
 
 div[data-testid="stFormSubmitButton"] > button:hover {
-    box-shadow: 0 10px 25px rgba(79, 70, 229, 0.45);
     transform: translateY(-2px);
+    box-shadow: 0 14px 32px rgba(37, 99, 235, 0.45);
 }
+
+/* ======================================================
+   DASHBOARD CONTAINER
+====================================================== */
+.dashboard {
+    background: #ffffff;
+    border-radius: 26px;
+    padding: 3rem;
+    box-shadow:
+        0 30px 70px rgba(0, 0, 0, 0.16),
+        0 0 0 1px #e5e7eb;
+}
+
+/* ======================================================
+   DASHBOARD ACTION BUTTONS
+====================================================== */
+.dashboard div.stButton > button {
+    width: 100%;
+    border-radius: 18px;
+    padding: 0.7rem 1.4rem;
+    font-weight: 600;
+    background: linear-gradient(135deg, #2563eb, #4f46e5);
+    color: white;
+    border: none;
+    transition: all 0.3s ease;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, 0.35);
+}
+
+.dashboard div.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 30px rgba(37, 99, 235, 0.45);
+}
+
+/* ======================================================
+   ADMIN METRICS
+====================================================== */
+div[data-testid="metric-container"] {
+    background: #ffffff;
+    border-radius: 18px;
+    padding: 1.4rem;
+    box-shadow:
+        0 12px 30px rgba(0,0,0,0.12),
+        0 0 0 1px #e5e7eb;
+}
+
+div[data-testid="stMetricLabel"],
+div[data-testid="stMetricValue"] {
+    color: #020617 !important;
+    font-weight: 700;
+}
+
+/* ======================================================
+   FILE UPLOADER
+====================================================== */
+[data-testid="stFileUploader"] {
+    background: #ffffff !important;
+    border: 1px dashed #e2e8f0 !important;
+    border-radius: 12px !important;
+}
+
+/* ======================================================
+   EXPANDER
+====================================================== */
+details > summary {
+    background: #f3f4f6 !important;
+    color: #111827 !important;
+}
+
+/* ======================================================
+   PROFILE AVATAR (AJ CIRCLE – FINAL)
+====================================================== */
+.profile-header-right {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+.profile-header-right div.stButton > button {
+    width: 48px !important;
+    height: 48px !important;
+    min-width: 48px !important;
+    padding: 0 !important;
+
+    border-radius: 50% !important;
+    background: linear-gradient(135deg, #4fd1ff, #00b4ff) !important;
+    color: #ffffff !important;
+
+    font-weight: 700 !important;
+    font-size: 15px !important;
+
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    white-space: nowrap !important;
+
+    box-shadow:
+        0 8px 20px rgba(0, 180, 255, 0.45),
+        0 0 0 6px rgba(0, 180, 255, 0.12) !important;
+
+    cursor: pointer !important;
+    transition: all 0.25s ease-in-out !important;
+}
+
+.profile-header-right div.stButton > button:hover {
+    transform: scale(1.1) !important;
+    box-shadow:
+        0 10px 26px rgba(0, 180, 255, 0.6),
+        0 0 0 8px rgba(0, 180, 255, 0.18) !important;
+}
+/* ======================================================
+   RADIO TEXT COLOR — FORCE BLACK (FINAL FIX)
+====================================================== */
+
+/* All radio text */
+section[data-testid="stRadio"] * {
+    color: #020617 !important;
+}
+
+/* Selected & unselected labels */
+section[data-testid="stRadio"] label {
+    color: #020617 !important;
+}
+
+/* Inner span text (Streamlit wraps text here) */
+section[data-testid="stRadio"] label span {
+    color: #020617 !important;
+}
+
+/* Extra safety for newer Streamlit versions */
+div[data-testid="stRadio"] div {
+    color: #020617 !important;
+}
+/* ================= PROFILE AVATAR (FINAL WORKING) ================= */
+
+.profile-header-right {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
+}
+
+/* REAL avatar button */
+.profile-avatar {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+
+    background: linear-gradient(135deg, #4fd1ff, #00b4ff);
+    color: white;
+
+    font-weight: 700;
+    font-size: 14px;
+    letter-spacing: 0.6px;
+
+    border: none;
+    cursor: pointer;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    box-shadow:
+        0 8px 20px rgba(0, 180, 255, 0.45),
+        0 0 0 6px rgba(0, 180, 255, 0.12);
+
+    transition: all 0.25s ease-in-out;
+}
+
+.profile-avatar:hover {
+    transform: scale(1.1);
+    box-shadow:
+        0 10px 26px rgba(0, 180, 255, 0.6),
+        0 0 0 8px rgba(0, 180, 255, 0.18);
+}
+/* ================= STREAMLIT PROFILE AVATAR (FINAL FIX) ================= */
+
+button[key="profile_toggle_dashboard"] {
+    width: 56px !important;
+    height: 56px !important;
+    min-width: 56px !important;
+
+    padding: 0 !important;
+    border-radius: 50% !important;
+
+    background: linear-gradient(135deg, #4fd1ff, #00b4ff) !important;
+    border: none !important;
+
+    position: relative !important;
+    cursor: pointer !important;
+
+    box-shadow:
+        0 10px 24px rgba(0, 180, 255, 0.45),
+        0 0 0 8px rgba(0, 180, 255, 0.15) !important;
+
+    transition: all 0.25s ease-in-out !important;
+}
+
+/* Inject initials safely */
+button[key="profile_toggle_dashboard"]::after {
+    content: "AJ"; /* 🔑 CHANGE IF NEEDED */
+    color: #ffffff;
+    font-weight: 700;
+    font-size: 16px;
+    letter-spacing: 0.6px;
+
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+}
+
+/* Hover */
+button[key="profile_toggle_dashboard"]:hover {
+    transform: scale(1.08) !important;
+    box-shadow:
+        0 12px 30px rgba(0, 180, 255, 0.6),
+        0 0 0 10px rgba(0, 180, 255, 0.2) !important;
+}
+/* ================= INPUT FIELDS — CYAN BORDER ================= */
+
+/* Text input, password, number */
+.stTextInput input,
+.stNumberInput input,
+.stPassword input,
+.stEmail input {
+    border: 2px solid #22d3ee !important;   /* cyan */
+    border-radius: 14px !important;
+    color: #020617 !important;
+    background: #ffffff !important;
+}
+
+/* Textarea */
+.stTextArea textarea {
+    border: 2px solid #22d3ee !important;
+    border-radius: 14px !important;
+    color: #020617 !important;
+    background: #ffffff !important;
+}
+
+/* Selectbox */
+.stSelectbox select {
+    border: 2px solid #22d3ee !important;
+    border-radius: 14px !important;
+    color: #020617 !important;
+    background: #ffffff !important;
+}
+
+/* ================= FOCUS EFFECT ================= */
+.stTextInput input:focus,
+.stTextArea textarea:focus,
+.stSelectbox select:focus,
+.stNumberInput input:focus {
+    outline: none !important;
+    border-color: #06b6d4 !important; /* darker cyan on focus */
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.25) !important;
+}
+/* ================= FIX BROWSER AUTOFILL ================= */
+
+/* Chrome / Edge / Brave */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+select:-webkit-autofill {
+    -webkit-text-fill-color: #020617 !important; /* black text */
+    -webkit-box-shadow: 0 0 0px 1000px #ffffff inset !important;
+    box-shadow: 0 0 0px 1000px #ffffff inset !important;
+    transition: background-color 5000s ease-in-out 0s;
+    border: 2px solid #22d3ee !important; /* cyan border */
+}
+
+/* Firefox */
+input:-moz-autofill,
+textarea:-moz-autofill,
+select:-moz-autofill {
+    box-shadow: 0 0 0px 1000px #ffffff inset !important;
+    color: #020617 !important;
+    border: 2px solid #22d3ee !important;
+}
+/* ================= FIX INPUT CURSOR COLOR ================= */
+
+/* Text inputs, password, number */
+.stTextInput input,
+.stTextArea textarea,
+.stSelectbox select,
+.stNumberInput input {
+    caret-color: #020617 !important; /* black cursor */
+}
+/* ================= FIX FILE UPLOADER (UPLOAD PDF) ================= */
+
+/* Main uploader container */
+div[data-testid="stFileUploader"] {
+    background: #ffffff !important;
+    border: 2px dashed #22d3ee !important;   /* cyan dashed border */
+    border-radius: 16px !important;
+    padding: 16px !important;
+}
+
+/* Inner dropzone */
+div[data-testid="stFileUploader"] section {
+    background: #ffffff !important;
+    color: #020617 !important;
+}
+
+/* Drag & drop text */
+div[data-testid="stFileUploader"] label,
+div[data-testid="stFileUploader"] small,
+div[data-testid="stFileUploader"] span {
+    color: #020617 !important;
+}
+
+/* Cloud upload icon */
+div[data-testid="stFileUploader"] svg {
+    fill: #22d3ee !important;
+}
+
+/* Uploaded file preview box */
+div[data-testid="stFileUploader"] div[role="button"] {
+    background: #f8fafc !important;
+    border-radius: 12px !important;
+    color: #020617 !important;
+}
+
+/* Remove dark hover */
+div[data-testid="stFileUploader"]:hover {
+    background: #ffffff !important;
+}
+/* ================= FILE UPLOADER — BROWSE BUTTON FIX ================= */
+
+/* Target the Browse files button specifically */
+div[data-testid="stFileUploader"] button {
+    background: linear-gradient(135deg, #22d3ee, #06b6d4) !important;
+    color: #020617 !important;
+    border: none !important;
+    border-radius: 14px !important;
+
+    padding: 0.55rem 1.2rem !important;
+    font-weight: 600 !important;
+    font-size: 0.9rem !important;
+
+    box-shadow: 0 6px 16px rgba(34, 211, 238, 0.45) !important;
+    transition: all 0.25s ease-in-out !important;
+}
+
+/* Hover effect */
+div[data-testid="stFileUploader"] button:hover {
+    background: linear-gradient(135deg, #06b6d4, #0891b2) !important;
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px rgba(34, 211, 238, 0.6) !important;
+}
+
+/* Focus */
+div[data-testid="stFileUploader"] button:focus {
+    outline: none !important;
+    box-shadow: 0 0 0 4px rgba(34, 211, 238, 0.35) !important;
+}
+/* ================= DOWNLOAD BUTTON – FINAL FIX ================= */
+
+/* base download button */
+div[data-testid="stDownloadButton"] > button {
+    background: #f1f5f9 !important;          /* light background */
+    color: #0f172a !important;               /* dark text */
+    border-radius: 12px !important;
+    border: 1px solid #38bdf8 !important;    /* cyan border */
+    font-weight: 600 !important;
+
+    box-shadow: none !important;
+    transition: all 0.2s ease-in-out !important;
+}
+
+/* hover state (pic 1 look) */
+div[data-testid="stDownloadButton"] > button:hover {
+    background: #e0f2fe !important;
+    color: #0f172a !important;
+    border-color: #0ea5e9 !important;
+}
+
+/* focus (keyboard / click) */
+div[data-testid="stDownloadButton"] > button:focus {
+    background: #e0f2fe !important;
+    color: #0f172a !important;
+    outline: none !important;
+    box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.35) !important;
+}
+
+/* active (mouse click) */
+div[data-testid="stDownloadButton"] > button:active {
+    background: #bae6fd !important;
+    color: #0f172a !important;
+}
+
+/* IMPORTANT: override global dark button rule */
+div[data-testid="stDownloadButton"] div.stButton > button {
+    background: #f1f5f9 !important;
+}
+/* ===== PROFILE AVATAR BUTTON ===== */
+button[kind="secondary"] {
+    border: none;
+}
+
+/* target ONLY the profile toggle button */
+button[data-testid="baseButton-secondary"] {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #4fd1ff, #00b4ff);
+    color: white;
+    font-weight: 700;
+    font-size: 15px;
+    box-shadow:
+        0 8px 20px rgba(0, 180, 255, 0.45),
+        0 0 0 6px rgba(0, 180, 255, 0.12);
+    padding: 0;
+}
+
+button[data-testid="baseButton-secondary"]:hover {
+    transform: scale(1.08);
+}
+/* 🔴 LOGOUT BUTTON — ONLY THIS ONE */
+.logout-wrapper div.stButton > button {
+    background: linear-gradient(135deg, #ef4444, #dc2626) !important;
+    color: #ffffff !important;
+
+    border-radius: 16px !important;
+    font-weight: 700 !important;
+    border: none !important;
+
+    box-shadow: 0 8px 22px rgba(239, 68, 68, 0.45) !important;
+    transition: all 0.25s ease-in-out !important;
+}
+
+.logout-wrapper div.stButton > button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 36px rgba(239, 68, 68, 0.65) !important;
+}
+/* ================= LANDING PAGE ONLY ================= */
+.landing-page {
+    text-align: center;
+    padding: 40px;
+}
+
+.hero-title {
+    font-size: 2.6rem;
+    font-weight: 700;
+}
+
+.hero-subtitle {
+    color: #475569;
+    margin-bottom: 40px;
+}
+
+.feature-card {
+    background: white;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,.08);
+    transition: transform .3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-6px);
+}
+
+.info-box {
+    margin: 30px auto;
+    max-width: 600px;
+    background: #f8fafc;
+    padding: 24px;
+    border-radius: 14px;
+}
+
+/* ================= DASHBOARD ONLY ================= */
+.dashboard-page {
+    padding: 20px;
+}
+

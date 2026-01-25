@@ -1,16 +1,51 @@
 import re
 import nltk
 from nltk.tokenize import sent_tokenize
+from langdetect import detect, LangDetectException
 
 # Download once
 nltk.download("punkt")
 
-def clean_text(text):
-    text = re.sub(r"\s+", " ", text)
-    text = text.strip()
-    return text
 
-def chunk_text(text, max_words=600, overlap=100):
+
+def clean_text(text):
+    # Remove non-UTF artifacts
+    text = text.encode("ascii", errors="ignore").decode()
+
+      # 🔥 FIX BROKEN OCR WORDS (bo x → box, hu ndred → hundred)
+    text = re.sub(r"(\w)\s+(\w)", r"\1\2", text)
+
+    # Normalize quotes
+    text = text.replace("’", "'").replace("‘", "'").replace("“", '"').replace("”", '"')
+
+    # Fix broken spacing around apostrophes
+    text = re.sub(r"\s+'", "'", text)
+    text = re.sub(r"'\s+", "'", text)
+
+    # Remove junk symbols but KEEP sentence punctuation
+    text = re.sub(r"[^a-zA-Z0-9\s\.\,\?\!\'\-]", " ", text)
+
+    # Collapse repeated punctuation
+    text = re.sub(r"([.!?]){2,}", r"\1", text)
+
+    # Remove repeated short junk tokens
+    text = re.sub(r"\b(\w{1,3})\b(\s+\1){2,}", r"\1", text)
+
+    # Normalize whitespace
+    text = re.sub(r"\s+", " ", text)
+
+    return text.strip()
+
+
+
+
+def detect_language(text):
+    try:
+        return detect(text)
+    except LangDetectException:
+        return "unknown"
+
+def chunk_text(text, max_words=900, overlap=100):
     sentences = sent_tokenize(text)
     chunks = []
 
