@@ -4,15 +4,23 @@ import PyPDF2
 
 from db import create_tables, get_connection
 from auth import register_user, login_user, get_user_role, change_password
-from nlp_utils import clean_text, chunk_text, save_chunks_to_db, detect_language
+from nlp_utils import clean_text, chunk_text, save_chunks_to_db, detect_language,fast_extractive_summary,remove_citation_numbers,restore_paragraphs,fix_spacing_artifacts,order_chunk_summaries
 from summarizer import summarize_chunks, summarize_chunk, fast_summarize
+from summarizer_engine import HFSummarizer, OrchestratedSummarizer
+from pdf_utils import generate_pdf
+from tts_utils import text_to_speech
+import streamlit.components.v1 as components
+
+import json
+base_summarizer = HFSummarizer()
+orchestrated_summarizer = OrchestratedSummarizer(base_summarizer)
 
 # ======================================================
 # UTILS
 # ======================================================
 def count_words(text):
     return len(text.split())
-
+ 
 # ======================================================
 # INITIAL SETUP
 # ======================================================
@@ -26,12 +34,12 @@ st.set_page_config(
 # ======================================================
 # LOAD CSS
 # ======================================================
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-css_path = os.path.join(BASE_DIR, "styles.css")
-
-if os.path.exists(css_path):
-    with open(css_path) as f:
+def load_css():
+    with open("styles.css") as f:
         st.markdown(f"<style>{f.read()}</style>", unsafe_allow_html=True)
+
+load_css()
+
 
 # ======================================================
 # SESSION STATE
@@ -49,6 +57,9 @@ defaults = {
     "show_change_password": False,
     "original_length": 0,
     "show_explore_more": False,
+    "job_status": "idle",
+    "chunk_summaries": [],
+
 }
 
 for k, v in defaults.items():
@@ -64,7 +75,7 @@ def render_header():
 
    with left:
         st.markdown(
-            "<h2 style='text-align:center;'>📘 Book Summarizer</h2>"
+            "<h2 style='text-align:center;'>📘 AetherSum AI</h2>"
             "<p style='text-align:center;'>AI-powered platform for quick insights & key idea extraction</p>",
             unsafe_allow_html=True
         )
@@ -79,16 +90,19 @@ def render_header():
 if st.session_state.page in ["landing", "login", "register"]:
     render_header()
 
-# ======================================================
+# --------------------------------------------------
 # LANDING PAGE
-# ======================================================
+# --------------------------------------------------
 if st.session_state.page == "landing":
-    
+    st.markdown("<div class='landing-wrapper'>", unsafe_allow_html=True)
+
+
+    # -------- Intro --------
     st.markdown("""
     <div style="text-align:center; max-width:900px; margin:auto;">
-        <h2>🚀 What Does This Platform Do?</h2>
-        <p style="font-size:16px; color:#444;">
-                This platform uses <b>Natural Language Processing (NLP)</b> and
+        <h2 style="margin-bottom:8px;">🚀 What Does This Platform Do?</h2>
+        <p style="font-size:15px; color:#444;">
+            This platform uses <b>Natural Language Processing (NLP)</b> and
             <b>AI-based summarization techniques</b> to automatically analyze
             large books or documents and generate short, accurate summaries.
             It supports both text and PDF uploads and is designed for scalability,
@@ -97,147 +111,207 @@ if st.session_state.page == "landing":
     </div>
     """, unsafe_allow_html=True)
 
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ⚙️ TECHNOLOGIES & TECHNIQUES
-    # =======================
+    # -------- GLOBAL CSS --------
     st.markdown("""
-    <div style="background:#fafa70; padding:30px; border-radius:12px;">
-        <h3>⚙️ Technologies & Techniques Used</h3>
-        <ul style="font-size:15px;">
-            <li><b>Natural Language Processing (NLP)</b> for text cleaning and analysis</li>
-            <li><b>Chunk-based processing</b> to handle large documents efficiently</li>
-            <li><b>AI / Transformer-based summarization models</b></li>
-            <li><b>Language detection</b> for input validation</li>
-            <li><b>Streamlit</b> for interactive web interface</li>
-            <li><b>PostgreSQL</b> for secure data storage</li>
+    <style>
+    h2 { margin-top: 16px; margin-bottom: 12px; }
+
+    .tech-container {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 14px;
+        margin-top: 10px;
+    }
+
+    .tech-card {
+        background: #ffffff;
+        border-radius: 14px;
+        padding: 14px;
+        box-shadow: 0 8px 20px rgba(0,0,0,0.08);
+        border-left: 5px solid #6366f1;
+    }
+
+    .tech-title {
+        font-weight: 700;
+        font-size: 16px;
+        margin-bottom: 4px;
+    }
+
+    .tech-desc {
+        font-size: 14px;
+        color: #555;
+    }
+
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+        gap: 18px;
+        margin-top: 12px;
+    }
+
+    .card {
+        background: #ffffff;
+        border-radius: 16px;
+        padding: 20px;
+        box-shadow: 0 10px 24px rgba(0,0,0,0.08);
+        border-top: 5px solid #38bdf8;
+        transition: all 0.25s ease;
+    }
+
+    .card:hover {
+        transform: translateY(-6px);
+        box-shadow: 0 18px 38px rgba(0,0,0,0.15);
+    }
+
+    .card h3 {
+        margin: 0 0 10px 0;
+        font-size: 18px;
+    }
+
+    .card ul {
+        padding-left: 18px;
+        margin: 0;
+    }
+
+    .card li {
+        font-size: 14px;
+        margin-bottom: 6px;
+        color: #334155;
+    }
+
+    .card p {
+        font-size: 14px;
+        color: #334155;
+        margin: 0;
+    }
+    </style>
+    """, unsafe_allow_html=True)
+
+    # -------- Technologies --------
+    st.markdown("## ⚙️ Technologies & Techniques Used")
+
+    st.markdown("""
+    <div class="tech-container">
+        <div class="tech-card"><div class="tech-title">NLP</div><div class="tech-desc">Text cleaning & analysis</div></div>
+        <div class="tech-card"><div class="tech-title">Chunk Processing</div><div class="tech-desc">Handles large documents</div></div>
+        <div class="tech-card"><div class="tech-title">Transformer Models</div><div class="tech-desc">Context-aware summarization</div></div>
+        <div class="tech-card"><div class="tech-title">Language Detection</div><div class="tech-desc">Auto language validation</div></div>
+        <div class="tech-card"><div class="tech-title">Streamlit</div><div class="tech-desc">Interactive UI</div></div>
+        <div class="tech-card"><div class="tech-title">PostgreSQL</div><div class="tech-desc">Secure data storage</div></div>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.markdown("""
+    <h2 class="section-title">✨ Key Features</h2>
+
+    <div class="card-grid">
+    <div class="card">
+        <h3>📄 Smart Uploads</h3>
+        <ul>
+        <li>PDF & Text support</li>
+        <li>Auto extraction</li>
+        <li>Handles large documents smoothly</li>
+        <li>Error-free upload validation</li>
         </ul>
     </div>
+
+    <div class="card">
+        <h3>🧠 AI Summarization</h3>
+        <ul>
+        <li>NLP cleaning</li>
+        <li>Chunk-wise summary</li>
+        <li>Context-aware summaries</li>
+        <li>Adjustable summary length</li>
+        </ul>
+    </div>
+
+    <div class="card">
+        <h3>🔐 Secure Access</h3>
+        <ul>
+        <li>Login system</li>
+        <li>Admin dashboard</li>
+        <li>Role-based access management</li>
+        <li>Secure data handling</li>
+        </ul>
+    </div>
+
+    <!-- ✅ NEW CARD -->
+  <div class="card">
+    <h3>🔊 Audio Summary</h3>
+    <ul>
+      <li>Text-to-speech playback</li>
+      <li>Hands-free listening</li>
+      <li>Clear and natural voice output</li>
+      <li>Supports long summaries</li>
+    </ul>
+  </div>
+  </div>
     """, unsafe_allow_html=True)
-    st.markdown("<br><br>", unsafe_allow_html=True)
 
-    # ---------- EXPLORE MORE BUTTON ----------
-    col_l, col_c, col_r = st.columns([3, 2, 3])
-    with col_c:
-        if st.button("✨ Explore More", use_container_width=True):
-            st.session_state.show_explore_more = not st.session_state.show_explore_more
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    # ---------- TOGGLED CONTENT ----------
-    if st.session_state.show_explore_more:
-
-        if st.session_state.show_explore_more:
-
-            # =======================
-            # ✨ KEY FEATURES
-            # =======================
-            st.markdown("## ✨ Key Features")
-
-            f1, f2, f3 = st.columns(3)
-
-            with f1:
-                st.markdown("""
-                ### 📄 Smart Uploads
-                - Upload books as **text or PDF**
-                - Automatic text extraction
-                - Secure storage
-                """)
-
-            with f2:
-                st.markdown("""
-                ### 🧠 AI Summarization
-                - NLP-based text cleaning
-                - Chunk-wise processing
-                - Accurate summary generation
-                """)
-
-            with f3:
-                st.markdown("""
-                ### 🔐 Secure Access
-                - User authentication
-                - Role-based access (User/Admin)
-                - Admin monitoring dashboard
-                """)
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-            # =======================
-            # 🎯 WHO IS THIS PLATFORM FOR
-            # =======================
-            st.markdown("""
-            <div style="text-align:center;">
-                <h2>🎯 Who Is This Platform For?</h2>
-                <p style="color:#555;">
-                    Designed for anyone who wants quick insights from large books or documents
-                </p>
-            </div>
-            """, unsafe_allow_html=True)
-
-            st.markdown("<br>", unsafe_allow_html=True)
-
-            c1, c2, c3 = st.columns(3)
-
-            card_style = """
-                background:#ffffff;
-                padding:28px 22px;
-                border-radius:16px;
-                box-shadow:0 8px 24px rgba(0,0,0,0.08);
-                text-align:center;
-                min-height:240px;
-                display:flex;
-                flex-direction:column;
-                justify-content:center;
-            """
-
-            with c1:
-                st.markdown(f"""
-                <div style="{card_style}">
-                    <h3>🎓 Students</h3>
-                    <p style="color:#555; font-size:15px;">
-                        Summarize textbooks, notes, and exam material quickly to improve learning efficiency.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-
-            with c2:
-                st.markdown(f"""
-                <div style="{card_style}">
-                    <h3>📚 Researchers</h3>
-                    <p style="color:#555; font-size:15px;">
-                        Extract key insights from academic papers, journals, and research documents.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-
-            with c3:
-                st.markdown(f"""
-                <div style="{card_style}">
-                    <h3>💼 Professionals</h3>
-                    <p style="color:#555; font-size:15px;">
-                        Save time by summarizing lengthy reports, manuals, and business documents.
-                    </p>
-                </div>
-                """, unsafe_allow_html=True)
-
-            st.markdown("<br><br>", unsafe_allow_html=True)
-
-
-    # ---------- ALWAYS VISIBLE CTA ----------
+    # -------- Audience --------
     st.markdown("""
-    <div style="text-align:center;">
+    <h2 class="section-title">🎯 Who Is This Platform For?</h2>
+
+    <div class="card-grid">
+    <div class="card">
+        <h3>🎓 Students</h3>
+        <ul>
+      <li>Quick textbook summaries</li>
+      <li>Exam & revision preparation</li>
+      <li>Save time on lengthy chapters</li>
+      <li>Better concept understanding</li>
+    </ul>
+    </div>
+
+    <div class="card">
+        <h3>📚 Researchers</h3>
+        <ul>
+      <li>Extract insights fast</li>
+      <li>Summarize research papers</li>
+      <li>Literature review assistance</li>
+      <li>Focus on key findings</li>
+    </ul>
+    </div>
+
+    <div class="card">
+        <h3>💼 Professionals</h3>
+        <ul>
+      <li>Save time on reports</li>
+      <li>Summarize manuals & documents</li>
+      <li>Quick decision-making support</li>
+      <li>Boost productivity</li>
+    </ul>
+    </div>
+
+    <div class="card">
+    <h3>🧑‍🏫 Educators</h3>
+    <ul>
+      <li>Create lesson summaries</li>
+      <li>Simplify teaching material</li>
+      <li>Prepare notes efficiently</li>
+      <li>Save lesson planning time</li>
+    </ul>
+    </div>
+    </div>
+
+    """, unsafe_allow_html=True)
+
+
+    # -------- CTA --------
+    st.markdown("""
+    <div style="text-align:center; margin-top:24px;">
         <h2>Get Started Now</h2>
-        <p>Create an account or log in to start summarizing.</p>
+        <p>Create an account or log in to start summarizing</p>
     </div>
     """, unsafe_allow_html=True)
 
     col_l, col_c, col_r = st.columns([3, 2, 3])
-
     with col_c:
-     if st.button("🚀 Get Started", use_container_width=True):
-        st.session_state.page = "login"
-        st.rerun()
+        if st.button("🚀 Get Started", use_container_width=True):
+            st.session_state.page = "login"
+            st.rerun()
 
+    st.markdown("</div>", unsafe_allow_html=True)
 
 
 # ======================================================
@@ -245,7 +319,14 @@ if st.session_state.page == "landing":
 # ======================================================
 elif st.session_state.page == "register":
 
-    st.markdown("### Create Account")
+    st.markdown(
+        """
+        <div style="text-align:center;">
+            <h2>Create Account</h2>
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
 
     role = st.selectbox("Register as", ["user", "admin"])
     admin_passcode = st.text_input("Admin Passcode", type="password") if role == "admin" else None
@@ -338,7 +419,7 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
 
     with left:
         st.markdown(
-            "<h2 style='text-align:center;'>📘 Book Summarizer</h2>"
+            "<h2 style='text-align:center;'>📘 AetherSum AI</h2>"
             "<p style='text-align:center;'>AI-powered platform for quick insights & key idea extraction</p>",
             unsafe_allow_html=True
         )
@@ -385,8 +466,18 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
     # ==================================================
     # 🔹 SUMMARIZE VIEW (UNCHANGED FUNCTIONALITY)
     # ==================================================
+    if "is_uploaded" not in st.session_state:
+      st.session_state.is_uploaded = False
+
+    if "last_input_text" not in st.session_state:
+      st.session_state.last_input_text = ""
+
+
     if st.session_state.dashboard_view == "summarize":
 
+        # -----------------------------
+        # Input section
+        # -----------------------------
         input_type = st.radio(
             "Input Type",
             ["Paste Text", "Upload PDF"],
@@ -399,18 +490,27 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
         extracted_text = ""
         pdf_bytes = None
 
+        # -----------------------------
+        # Paste Text
+        # -----------------------------
         if input_type == "Paste Text":
             extracted_text = st.text_area(
                 "Paste text (minimum 500 characters)",
                 height=250
             )
+
             if extracted_text:
                 st.caption(f"📏 Input Length: **{count_words(extracted_text)} words**")
+
+        # -----------------------------
+        # Upload PDF
+        # -----------------------------
         else:
             pdf = st.file_uploader("Upload PDF", type=["pdf"])
             if pdf:
                 pdf_bytes = pdf.read()
                 pdf.seek(0)
+
                 reader = PyPDF2.PdfReader(pdf)
                 pages_text = []
 
@@ -424,8 +524,33 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
 
                 extracted_text = "\n".join(pages_text)
 
-                if extracted_text:
-                    st.caption(f"📏 Extracted Text Length: **{count_words(extracted_text)} words**")
+                if not extracted_text.strip():
+                    st.error("PDF contains no extractable text.")
+                    st.stop()
+
+                st.caption(f"📏 Extracted Text Length: **{count_words(extracted_text)} words**")
+
+        # -----------------------------
+        # 🔧 CLEAN & NORMALIZE TEXT (ONCE)
+        # -----------------------------
+        if extracted_text:
+            raw_text = extracted_text
+
+            text = clean_text(raw_text)
+            text = remove_citation_numbers(text)
+            text = restore_paragraphs(text)
+
+            st.session_state.latest_text_for_summary = text
+            st.session_state.original_length = count_words(text)
+
+            # 🔥 RESET ONLY IF INPUT CHANGED
+            if text != st.session_state.last_input_text:
+                st.session_state.is_uploaded = False
+                st.session_state.last_input_text = text
+
+        # -----------------------------
+        # Summary controls
+        # -----------------------------
         summary_words = st.number_input(
             "📝 Summary Length (in words)",
             min_value=30,
@@ -434,94 +559,259 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
             step=10
         )
 
+        col_f1, col_f2 = st.columns(2)
 
-        # Convert words → token lengths (approximation)
+        with col_f1:
+            summary_format = st.selectbox(
+                "Format",
+                ["Paragraph", "Bullet Points"]
+            )
+
+        with col_f2:
+            summary_tone = st.selectbox(
+                "Tone",
+                ["Neutral", "Academic", "Simple"]
+            )
+
         min_len = int(summary_words * 1.1)
         max_len = int(summary_words * 1.6)
 
+        mode = st.radio(
+            "Summarization Mode",
+            ["Fast", "Accurate (Chunk-based)"],
+            horizontal=True
+        )
+
+        if mode == "Accurate (Chunk-based)":
+            chunk_size = st.slider(
+                "Chunk size (words)",
+                min_value=500,
+                max_value=1200,
+                value=900
+            )
+
         col1, col2 = st.columns(2)
 
+        # -----------------------------
+        # Upload button
+        # -----------------------------
         with col1:
             if st.button("📤 Upload"):
-                if title and len(extracted_text.strip()) >= 500:
-                    lang = detect_language(extracted_text)
-                    if lang != "en":
-                        st.warning("Only English text is supported.")
-                        st.stop()
-
-                    cleaned_text = clean_text(extracted_text)
-                    # ✅ Store original input length for analytics
-                    st.session_state.original_length = count_words(cleaned_text)
-
-                    st.session_state.latest_text_for_summary = cleaned_text
-    
-                    conn = get_connection()
-                    cur = conn.cursor()
-
-                    cur.execute("""
-                        INSERT INTO books (title, author, raw_text, pdf_file, uploaded_by)
-                        VALUES (%s, %s, %s, %s, %s)
-                        RETURNING id
-                    """, (title, author, cleaned_text, pdf_bytes, st.session_state.username))
-
-                    book_id = cur.fetchone()[0]
-                    conn.commit()
-
-                    save_chunks_to_db(book_id, chunk_text(cleaned_text))
-
-                    cur.close()
-                    conn.close()
-
-                    st.session_state.summary_text = ""
-                    st.success("Book uploaded successfully")
-                else:
+                if not title or len(extracted_text.strip()) < 500:
                     st.warning("Title and minimum 500 characters required")
-
-        with col2:
-            if st.button("🧠 Generate Summary"):
-                if not st.session_state.latest_text_for_summary:
-                    st.warning("Upload book first")
                     st.stop()
 
-                with st.spinner("Generating summary (Fast Mode)..."):
-                    st.session_state.summary_text = fast_summarize(
-                        st.session_state.latest_text_for_summary,
-                        max_length=max_len,
-                        min_length=min_len
+                lang = detect_language(extracted_text)
+                if lang != "en":
+                    st.warning("Only English text is supported.")
+                    st.stop()
+
+                cleaned_text = st.session_state.latest_text_for_summary
+
+                conn = get_connection()
+                cur = conn.cursor()
+
+                auto_tags = "summary, document"
+                if title:
+                    auto_tags += f", {title.lower()}"
+                if author:
+                    auto_tags += f", {author.lower()}"
+
+                cur.execute(
+                    """
+                    INSERT INTO books (title, author, tags, raw_text, pdf_file, uploaded_by)
+                    VALUES (%s, %s, %s, %s, %s, %s)
+                    RETURNING id
+                    """,
+                    (
+                        title,
+                        author,
+                        auto_tags,
+                        cleaned_text,
+                        pdf_bytes,
+                        st.session_state.username
                     )
+                )
 
 
 
 
+                book_id = cur.fetchone()[0]
+                st.session_state.current_book_id = book_id
+
+                # ✅ COMMIT FIRST (THIS IS THE FIX)
+                conn.commit()
+
+                # ✅ NOW child inserts are safe
+                save_chunks_to_db(book_id, chunk_text(cleaned_text))
+
+                cur.close()
+                conn.close()
+
+                st.session_state.is_uploaded = True
+
+                st.session_state.summary_text = ""
+                st.success("Book uploaded successfully")
+
+        # -----------------------------
+        # Generate summary
+        # -----------------------------
+        with col2:
+            if st.button("🧠 Generate Summary"):
+
+                if st.session_state.job_status == "running":
+                    st.warning("Summarization already in progress.")
+                    st.stop()
+
+                if not st.session_state.is_uploaded:
+                    st.error("❌ Upload the book first. Summary cannot be generated.")
+                    st.stop()
+
+                st.session_state.job_status = "running"
+                st.session_state.chunk_summaries = []
+
+                with st.spinner("Generating summary..."):
+                    try:
+                        if mode == "Fast":
+                            summary = fast_extractive_summary(
+                                st.session_state.latest_text_for_summary,
+                                summary_words
+                            )
+
+                        else:
+                            # -------- STEP 1: Chunk document --------
+                            chunks = chunk_text(
+                                st.session_state.latest_text_for_summary,
+                                max_words=chunk_size
+                            )
+
+                            progress = st.progress(0)
+                            chunk_summaries = []
+
+                            # -------- STEP 2: Summarize chunks (ORDER SAFE) --------
+                            per_chunk_words = max(80, summary_words // len(chunks))
+
+                            for i, chunk in enumerate(chunks):
+                                cs = base_summarizer.summarize(
+                                    chunk,
+                                    min_len=int(per_chunk_words * 1.2),
+                                    max_len=int(per_chunk_words * 1.6)
+                                )
+                                chunk_summaries.append(cs)
+                                progress.progress((i + 1) / len(chunks))
+
+                            st.session_state.chunk_summaries = chunk_summaries
+
+                            # ✅ JOIN — DO NOT REORDER, DO NOT RE-SUMMARIZE
+                            summary = "\n\n".join(chunk_summaries)
+
+                        # -------- FINAL CLEANUP ONLY --------
+                        summary = fix_spacing_artifacts(summary)
+                        summary = clean_text(summary)
+                        # ✅ SAVE SUMMARY TO DATABASE (ADD THIS BLOCK)
+                        conn = get_connection()
+                        cur = conn.cursor()
+
+                        cur.execute("""
+                            INSERT INTO summaries (book_id, summary_text, created_at)
+                            VALUES (%s, %s, NOW())
+                        """, (
+                            st.session_state.current_book_id,
+                            summary
+                        ))
+
+                        conn.commit()
+                        cur.close()
+                        conn.close()
+
+                        st.session_state.summary_text = summary
+                        st.session_state.job_status = "completed"
+
+                    except Exception as e:
+                        st.session_state.job_status = "failed"
+                        st.error(f"Summarization failed: {e}")
+                        st.stop()
+
+                st.success("✅ Summarization completed")
+
+
+        # -----------------------------
+        # Display summary
+        # -----------------------------
         if st.session_state.summary_text:
 
-            summary_length = count_words(st.session_state.summary_text)
-            original_length = st.session_state.original_length
+            summary = st.session_state.summary_text
 
-            if original_length > 0:
-                reduction_percentage = round(
-                    ((original_length - summary_length) / original_length) * 100, 2
+            if summary_tone == "Simple":
+                summary = summary.replace("utilize", "use").replace("demonstrates", "shows")
+            elif summary_tone == "Academic":
+                summary = summary.replace("shows", "demonstrates").replace("use", "utilize")
+
+            if summary_format == "Bullet Points":
+                summary = "\n".join(
+                    f"- {s.strip()}."
+                    for s in summary.split(". ")
+                    if s.strip()
                 )
-            else:
-                reduction_percentage = 0
 
             st.markdown("### ✨ Summary")
-            st.write(st.session_state.summary_text)
+            st.write(summary)
 
-            st.markdown("---")
-             # 📥 Download Summary Button
-            st.download_button(
-                label="⬇️ Download Summary",
-                data=st.session_state.summary_text,
-                file_name="summary.txt",
-                mime="text/plain"
-            )
+            # -----------------------------
+            # Voice playback
+            # -----------------------------
+            final_summary = st.session_state.summary_text
+            st.subheader("🔊 Listen to Summary")
+
+            if st.button("▶️ Play Voice Summary"):
+                with st.spinner("Generating voice..."):
+                    audio_path = text_to_speech(final_summary)
+                    if audio_path:
+                        with open(audio_path, "rb") as audio_file:
+                            st.audio(audio_file.read(), format="audio/mp3")
+
+            # ⏱ Optional audio length estimate (NO speed involved)
+            word_count = len(final_summary.split())
+            minutes = word_count / 150  # natural speech rate
+            st.caption(f"⏱ Approx audio length: {minutes:.1f} min")
+
+
+
+
+
+
+            
+
 
             c1, c2, c3 = st.columns(3)
 
-            c1.metric("📏 Original Length", f"{original_length} words")
-            c2.metric("🧠 Summary Length", f"{summary_length} words")
-            c3.metric("📉 Reduction", f"{reduction_percentage}%")
+            c1.metric(
+                "📏 Original Length",
+                f"{st.session_state.original_length} words"
+            )
+
+            c2.metric(
+                "🧠 Summary Length",
+                f"{count_words(st.session_state.summary_text)} words"
+            )
+
+            reduction_percentage = (
+                round(
+                    (
+                        st.session_state.original_length
+                        - count_words(st.session_state.summary_text)
+                    ) / st.session_state.original_length * 100,
+                    2
+                )
+                if st.session_state.original_length > 0
+                else 0
+            )
+
+            c3.metric(
+                "📉 Reduction",
+                f"{reduction_percentage}%"
+            )
+
 
 
         # ---------- LOGOUT ----------
@@ -701,7 +991,7 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
             st.markdown("### 🔍 Search Your Uploaded Books")
 
             search = st.text_input(
-                "Search by title or author",
+                "Search by title, author, or tags",
                 value=st.session_state.search_query
             )
 
@@ -709,43 +999,63 @@ elif st.session_state.page == "dashboard" and st.session_state.role == "user":
 
             with s1:
                 if st.button("Search"):
-                    st.session_state.search_active = True
-                    st.session_state.search_query = search.strip()
+                    if search.strip():
+                        st.session_state.search_active = True
+                        st.session_state.search_query = search.strip()
+                    else:
+                        st.warning("Enter something to search")
 
             with s2:
                 if st.button("Clear"):
                     st.session_state.search_active = False
                     st.session_state.search_query = ""
 
+            # -----------------------------
+            # 🚫 DO NOTHING BY DEFAULT
+            # -----------------------------
+            if not st.session_state.search_active:
+                st.info("Start typing and click **Search** to see results.")
+                st.stop()
+
+            # -----------------------------
+            # 🔍 SEARCH EXECUTION
+            # -----------------------------
             conn = get_connection()
             cur = conn.cursor()
 
-            if search.strip():
-                q = f"%{search.lower()}%"
-                cur.execute("""
-                    SELECT title, author
-                    FROM books
-                    WHERE uploaded_by = %s
-                    AND (LOWER(title) LIKE %s OR LOWER(COALESCE(author,'')) LIKE %s)
-                    ORDER BY upload_date DESC
-                """, (st.session_state.username, q, q))
-            else:
-                cur.execute("""
-                    SELECT title, author
-                    FROM books
-                    WHERE uploaded_by = %s
-                    ORDER BY upload_date DESC
-                """, (st.session_state.username,))
+            q = f"%{st.session_state.search_query.lower()}%"
+
+            cur.execute(
+                """
+                SELECT title, author
+                FROM books
+                WHERE uploaded_by = %s
+                AND (
+                    LOWER(title) LIKE %s
+                    OR LOWER(COALESCE(author,'')) LIKE %s
+                    OR LOWER(COALESCE(tags,'')) LIKE %s
+                )
+                ORDER BY upload_date DESC
+                """,
+                (st.session_state.username, q, q, q)
+            )
 
             books = cur.fetchall()
             cur.close()
             conn.close()
 
+            # -----------------------------
+            # 📌 DISPLAY RESULTS
+            # -----------------------------
             if books:
-                for b in books:
-                    st.markdown(f"- **{b[0]}** | {b[1] or 'N/A'}")
+                for title, author in books:
+                    if author:
+                        st.markdown(f"- **{title}** | {author}")
+                    else:
+                        st.markdown(f"- **{title}**")
             else:
                 st.info("No matching books found.")
+
 
         # ---------- LOGOUT ----------
         if st.button("Logout"):
@@ -825,20 +1135,26 @@ elif st.session_state.page == "admin_dashboard" and st.session_state.role == "ad
                 u.email,
                 u.phone,
                 u.role,
-                COUNT(b.id) AS total_books,
+                COUNT(DISTINCT b.id) AS total_books,
+                COUNT(DISTINCT s.id) AS total_summaries,
                 COALESCE(SUM(LENGTH(b.raw_text)), 0) AS total_text_chars
             FROM users u
             LEFT JOIN books b ON u.username = b.uploaded_by
+            LEFT JOIN summaries s ON b.id = s.book_id
             WHERE u.role = 'user'
             GROUP BY u.id
             ORDER BY u.id
         """)
+
+
         users = cur.fetchall()
 
         for (
             uid, username, full_name, age, country,
-            email, phone, role, total_books, total_text_chars
+            email, phone, role,
+            total_books, total_summaries, total_text_chars
         ) in users:
+
 
             with st.expander(f"👤 {username} ({role})"):
 
@@ -901,6 +1217,65 @@ elif st.session_state.page == "admin_dashboard" and st.session_state.role == "ad
                                 mime="application/pdf",
                                 key=f"pdf_{uid}_{title}"
                             )
+
+                    # ==========================
+                    # 🧾 SUMMARIES SECTION
+                    # ==========================
+
+                    summary_toggle_key = f"show_summaries_{uid}"
+                    if summary_toggle_key not in st.session_state:
+                        st.session_state[summary_toggle_key] = False
+
+                    if st.button(
+                        f"🧾 Summaries Generated: {total_summaries}",
+                        key=f"summaries_btn_{uid}"
+                    ):
+                        st.session_state[summary_toggle_key] = not st.session_state[summary_toggle_key]
+
+                    if st.session_state[summary_toggle_key]:
+
+                        cur.execute("""
+                            SELECT
+                                s.id,
+                                b.title,
+                                s.summary_text,
+                                s.created_at
+                            FROM summaries s
+                            JOIN books b ON s.book_id = b.id
+                            WHERE b.uploaded_by = %s
+                            ORDER BY s.created_at DESC
+                        """, (username,))
+
+                        summaries = cur.fetchall()
+
+                        if not summaries:
+                            st.info("No summaries generated yet.")
+                        else:
+                            for sid, book_title, summary_text, created_at in summaries:
+
+                                st.markdown(f"### 📄 {book_title or 'Untitled'}")
+                                st.caption(f"🕒 Created at: {created_at}")
+
+                                # ✅ FULL SUMMARY SHOWN DIRECTLY
+                                st.text_area(
+                                    label="Summary",
+                                    value=summary_text,
+                                    height=250,
+                                    disabled=True,
+                                    key=f"summary_view_{sid}"
+                                )
+
+                                st.download_button(
+                                    label="⬇️ Download Summary",
+                                    data=summary_text,
+                                    file_name=f"{book_title or 'summary'}_{sid}.txt",
+                                    mime="text/plain",
+                                    key=f"download_summary_{sid}"
+                                )
+
+                                st.markdown("---")
+
+
 
                 if role != "admin":
                     if st.button("🗑️ Delete User", key=f"delete_user_{uid}"):

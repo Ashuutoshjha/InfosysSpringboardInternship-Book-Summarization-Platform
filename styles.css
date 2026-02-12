@@ -7,8 +7,7 @@
 .stApp {
     background: linear-gradient(
         135deg,
-        #eef2ff,
-        #fdfcfb
+        	#CBEFEC
     ) !important;
     color: #1f2937;
 }
@@ -601,4 +600,6 @@ button[data-testid="baseButton-secondary"]:hover {
 .dashboard-page {
     padding: 20px;
 }
-
+.landing-wrapper {
+    width: 100%;
+}

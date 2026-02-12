@@ -100,4 +100,3 @@ def fast_summarize(text, max_length=150, min_length=80):
     )
 
     return result[0]["summary_text"]
-
